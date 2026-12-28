@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DEPTS } from "./fetch.mjs";
-import { board, lineMap, saidLine, esc, G, questionUrl, entityUrl, wayUrl } from "../src/board.js";
+import { board, lineMap, saidLine, josa, esc, G, questionUrl, entityUrl, wayUrl } from "../src/board.js";
 import { planFor, DAY, hm } from "../src/line.js";
 
 export const ORIGIN = "https://jeopsu-makcha.pages.dev";
@@ -60,15 +60,22 @@ const script = (q) => `<script type="application/json" id="q">${json(q)}</script
 const pct = (a, b) => Math.round((a / b) * 100);
 
 const factShort = `<section class="fact"><h2>AI는 문 닫는 시각은 말해도 접수가 끝나는 시각은 잘 말하지 않아요</h2><p>${weekText}에 AI 6곳이 병원을 묻는 질문 ${num(questions.length)}개에 답한 글은 ${num(find.answers)}편. 시각이 적힌 답은 ${num(find.clock)}편인데 접수 마감 시각까지 적은 답은 ${num(find.reception)}편이었어요.</p><ul class="bars"><li><span>시각을 적은 답</span><b>${num(find.clock)}편</b><i><u style="width:${pct(find.clock, find.answers)}%"></u></i></li><li><span>접수 마감 시각까지 적은 답</span><b>${num(find.reception)}편</b><i class="r"><u style="width:${pct(find.reception, find.answers)}%"></u></i></li></ul><p><a href="/found/">AI가 말한 시각에 맞춰 가면 접수가 끝나 있는 병원 ${find.late}곳 보기</a></p></section>`;
-const index = `<section class="idx"><h2>동네별 접수 막차</h2>${depts.map((d) => `<h3>${d.name}</h3><p>${places.filter((p) => p.depts.includes(d.path)).map((p) => `<a href="/${d.path}/${p.region}/">${p.place}</a>`).join("")}</p>`).join("")}</section>`;
+const index = `<section class="idx">${depts.map((d) => `<h3>${d.name}</h3><p>${places.filter((p) => p.depts.includes(d.path)).map((p) => `<a href="/${d.path}/${p.region}/">${p.place}</a>`).join("")}</p>`).join("")}</section>`;
+
+// 첫 화면 맨 위: 이번 주 답에서 실제로 나온 사례 하나(첫 화면에 보이는 동네에서, 차이가 큰 것)
+const home = questions.find((q) => q.slug === "services-health-pediatrics--seoul-nowon") ?? questions[0];
+const gap = (c) => toMin(c.said) - toMin(c.call);
+const hit = find.cases.filter((c) => c.q === home.slug).sort((a, b) => gap(b) - gap(a))[0] ?? find.cases[0];
+const example = hit
+  ? `<p>${esc(hit.ai)}${josa(hit.ai, "이", "가")} ${hit.said}까지 진료한다고 한 <a href="/${home.dept}/${home.region}/${encodeURIComponent(hit.slug)}/">${esc(hit.n)}</a>, 접수는 <strong>${hit.call}</strong>에 끝나요. AI가 알려 준 병원에 가기 전에 여세요.</p>`
+  : `<p>AI가 알려 준 병원에 가기 전에 여세요. 병원은 문 닫기 전에 접수부터 끝나요.</p>`;
 
 // ---- 만들기 ----
-const home = questions.find((q) => q.slug === "services-health-pediatrics--seoul-nowon");
 write("/", page({
   url: "/", cls: home.dept, og: "home", title: "접수 막차: AI가 알려 준 병원, 몇 시에 나서야 접수될까",
   desc: `병원은 문 닫기 전에 접수부터 끝나요. AI 6곳이 말한 동네 병원 ${num(find.clinics)}곳에 신고된 접수 마감을 이어, 늦어도 몇 시에 나서야 하는지 보여 줍니다.`,
-  sign: `<h1>그 병원, 몇 시에<br>나서야 접수될까</h1><p>AI가 알려 준 병원에 가기 전에 여세요. 병원은 문 닫기 전에 접수부터 끝나요.</p>`,
-  body: boardBody(home) + factShort + index, tail: script(home),
+  sign: `<h1>그 병원, 몇 시에<br>나서야 접수될까</h1>${example}`,
+  body: boardBody(home) + factShort + `<p class="do"><a href="/all/">동네 ${places.length}곳, 진료과 ${depts.length}개 모두 보기</a></p>`, tail: script(home),
 }));
 
 for (const q of questions) {
@@ -102,6 +109,12 @@ for (const q of questions) {
   }
 }
 
+write("/all/", page({
+  url: "/all/", cls: "pediatrics", og: "home", title: "동네별 병원 접수 막차 모두 보기 | 접수 막차",
+  desc: `소아과, 이비인후과, 정형외과 등 진료과 ${depts.length}개와 동네 ${places.length}곳의 접수 막차 시간표 ${questions.length}개.`,
+  sign: `<h1>동네별 접수 막차</h1><p>진료과를 찾아 동네를 누르세요.</p>`, body: index,
+}));
+
 const cases = find.cases.map((c) => ({ ...c, qq: questions.find((q) => q.slug === c.q) })).sort((a, b) => toMin(b.said) - toMin(b.call) - (toMin(a.said) - toMin(a.call)) || a.n.localeCompare(b.n, "ko"));
 function toMin(s) { const [h, m] = s.split(":").map(Number); return h * 60 + m; }
 write("/found/", page({
@@ -120,4 +133,15 @@ put("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${ORIGIN}${u}</loc><lastmod>${week}</lastmod></url>`).join("")}</urlset>`);
 write("/404.html", page({ url: "/404.html", cls: "pediatrics", og: "home", title: "없는 역이에요 | 접수 막차", desc: "주소를 찾지 못했어요.", sign: "<h1>없는 역이에요</h1><p>이번 주 AI 답에서 빠졌거나 주소가 바뀐 병원일 수 있어요.</p>", body: `<p class="do"><a class="first" href="/">동네와 진료과 고르기</a></p>` }));
 for (const f of fs.readdirSync(SITE, { recursive: true })) { const full = path.join(SITE, f); if (fs.statSync(full).isFile() && !made.has(full)) fs.unlinkSync(full); }
+// README의 "찾은 것" 숫자도 같은 자료로 맞춘다
+const readme = fs.readFileSync("README.md", "utf8");
+const found = `<!-- found -->
+## ${weekText} 자료에서 찾은 것
+
+- 병원 질문 ${num(questions.length)}개에 AI 6곳이 답한 글 ${num(find.answers)}편 가운데 시각을 적은 답은 ${num(find.clock)}편, 접수 마감 시각까지 적은 답은 ${num(find.reception)}편입니다.
+- AI가 말한 병원 중 화요일 접수 마감이 신고된 ${num(find.withCall)}곳 가운데 ${num(find.earlyCall)}곳(${pct(find.earlyCall, find.withCall)}%)은 진료가 끝나기 10분 이상 전에 접수를 닫습니다.
+- AI가 말한 끝 시각이 신고된 진료 끝과 똑같은데도, 그 시각에 맞춰 가면 접수가 10분 이상 전에 끝나 있는 병원이 ${find.late}곳입니다. 틀린 답이 아니라 접수 마감이 빠진 답입니다. 답 원문과 함께 [이번 주 찾은 것](${ORIGIN}/found/)에 모두 적었습니다.
+<!-- /found -->`;
+const next = readme.replace(/<!-- found -->[\s\S]*<!-- \/found -->/, () => found);
+if (next !== readme) fs.writeFileSync("README.md", next);
 console.log(`${weekText}: 페이지 ${urls.length}개`);

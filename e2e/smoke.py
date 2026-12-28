@@ -14,9 +14,9 @@ with sync_playwright() as p:
         pg.goto(base+"/"); pg.wait_for_function("document.querySelector('#clock').textContent=='17:05'"); pg.evaluate("document.fonts.ready")
         ck(name+" 첫 화면에 결과가 보임",pg.locator("#board .sum").bounding_box()["y"]<h)
         pg.screenshot(path=f"{out}/{name}-1.png"); pg.screenshot(path=f"{out}/{name}-1full.png",full_page=True) if name!="small" else 0
-        for u in ["/","/found/","/ent/busan-haeundae/","/pediatrics/seoul-nowon/%ED%95%98%EB%8A%98%EB%B3%84%EC%86%8C%EC%95%84%EC%B2%AD%EC%86%8C%EB%85%84%EA%B3%BC%EC%9D%98%EC%9B%90-seoul-nowon/"]:
+        for u in ["/","/all/","/found/","/ent/busan-haeundae/","/pediatrics/seoul-nowon/%ED%95%98%EB%8A%98%EB%B3%84%EC%86%8C%EC%95%84%EC%B2%AD%EC%86%8C%EB%85%84%EA%B3%BC%EC%9D%98%EC%9B%90-seoul-nowon/"]:
             r=pg.goto(base+u); ck(f"{name} {u[:22]} 200·넘침 없음",r.status==200 and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
-            if name!="small": pg.screenshot(path=f"{out}/{name}-{['/','/found/','/ent/busan-haeundae/'].index(u)+2 if u in ['/','/found/','/ent/busan-haeundae/'] else 5}.png",full_page=u.count('/')>3)
+            if name!="small" and u!="/all/": pg.screenshot(path=f"{out}/{name}-{['/','/found/','/ent/busan-haeundae/'].index(u)+2 if u in ['/','/found/','/ent/busan-haeundae/'] else 5}.png",full_page=u.count('/')>3)
         ck(name+" 병원 막차 시각",pg.locator("#big b").inner_text()=="21:10")
         with pg.expect_download() as d: pg.click("#cal")
         ck(name+" 달력 저장","T211000" in open(d.value.path()).read())

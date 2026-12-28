@@ -14,7 +14,7 @@ a{color:inherit;text-underline-offset:3px}h1,h2,h3,p,ul{margin:0;padding:0}ul{li
 .sign .wrap{padding-top:14px;padding-bottom:22px}
 .brand{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.brand a{text-decoration:none}.brand a:first-child{font-weight:800}
 .sign h1{font-size:clamp(28px,8.2vw,44px);line-height:1.18;letter-spacing:-.03em;margin:22px 0 8px}
-.sign p{color:#c9ced2;max-width:34em}
+.sign p{color:#c9ced2;max-width:34em}.sign p strong{color:#fff}
 /* 조건 고르기: 문장 그대로 */
 #ask{padding:18px 0 14px;font-size:20px;line-height:2.15;font-weight:800;letter-spacing:-.01em;border-bottom:1px solid var(--rule)}
 #ask select,#ask input,#travel{font:inherit;color:inherit;background:none;border:0;border-bottom:3px solid var(--line);border-radius:0;padding:4px 2px;min-height:44px;max-width:100%;cursor:pointer}
