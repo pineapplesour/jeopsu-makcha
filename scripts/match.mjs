@@ -58,7 +58,8 @@ const CLOCK = /\d{1,2}:\d{2}|\d{1,2}\s?시|\d+\s?분\s?전/;
 export const saysReception = (text) => text.split(/[\n.]\s|\n/).some((s) => RECEPTION.test(s) && CLOCK.test(s));
 const WEEKDAY = { 월요일: 1, 화요일: 2, 수요일: 3, 목요일: 4, 금요일: 5, 토요일: 6 };
 
-// AI가 말한 끝 시각에 맞춰 가면 접수가 끝나 있는 요일을 찾는다(10분 이상 차이만)
+// AI가 말한 끝 시각에 맞춰 가면 접수가 끝나 있는 요일을 찾는다
+// 말한 끝 시각이 신고된 진료 끝과 똑같을 때만 센다. 요일을 잘못 읽은 문장이나 시간이 바뀐 병원이 섞이지 않게 하려는 것이다
 export function lateBy(facts, clinic) {
   for (const f of facts) {
     if (!f.value.includes("~")) continue;
@@ -67,7 +68,7 @@ export function lateBy(facts, clinic) {
     const days = f.key === "평일" ? [1, 2, 3, 4, 5] : WEEKDAY[f.key] ? [WEEKDAY[f.key]] : [];
     for (const d of days) {
       const p = planFor(clinic, d);
-      if (p.state === "open" && p.call != null && end - p.call >= 10 && end <= p.close) return { day: f.key, said: hm(end), call: hm(p.call), src: f.src.slice(0, 140) };
+      if (p.state === "open" && p.call != null && end === p.close && end - p.call >= 10) return { day: f.key, said: hm(end), call: hm(p.call), src: f.src.slice(0, 140) };
     }
   }
   return null;

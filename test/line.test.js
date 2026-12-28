@@ -50,5 +50,5 @@ test("AI가 접수 마감 시각을 말했는지, 말한 끝 시각이 막차보
   assert.ok(saysReception("오늘은 오후 5시 30분이 접수 마감입니다."));
   assert.ok(!saysReception("접수 마감은 바뀔 수 있으니 전화하세요."));
   assert.equal(lateBy([{ key: "평일", value: "~18:30", src: "평일 18:30까지" }], c).call, "18:10");
-  assert.equal(lateBy([{ key: "평일", value: "~18:00", src: "" }], c), null);
+  assert.equal(lateBy([{ key: "평일", value: "~18:20", src: "" }], c), null); // 신고된 진료 끝과 다르면 세지 않는다
 });

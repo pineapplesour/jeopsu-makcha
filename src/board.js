@@ -49,7 +49,7 @@ const WORD = {
 export function saidLine(c, slug) {
   const s = c.said?.[0];
   if (!s) return "";
-  return `<p class="said"><q>${esc(s.src)}</q><span>${esc(s.ai)}${josa(s.ai, "은", "는")} ${esc(s.day)} ${s.said}까지라고 답했지만, 신고된 접수는 <strong>${s.call}</strong>에 끝나요. <a href="${questionUrl(slug)}">답 원문</a></span></p>`;
+  return `<p class="said"><q>${esc(s.src)}</q><span>${esc(s.ai)}${josa(s.ai, "이", "가")} 말한 ${s.said}은 진료가 끝나는 시각이에요. ${esc(s.day)} 접수는 <strong>${s.call}</strong>에 먼저 끝나요. <a href="${questionUrl(slug)}">답 원문</a></span></p>`;
 }
 
 export function row(c, ctx) {

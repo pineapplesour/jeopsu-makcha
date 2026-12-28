@@ -110,7 +110,7 @@ write("/found/", page({
   sign: `<h1>AI가 말한 시각에 가면<br>접수가 끝난 병원 ${find.late}곳</h1><p>${weekText}, GenRank.com 측정</p>`,
   body: `<section class="fact"><h2>진료 끝과 접수 끝은 다른 시각이에요</h2><p>AI가 말한 병원 가운데 화요일 접수 마감을 신고한 곳은 ${num(find.withCall)}곳. 그중 ${num(find.earlyCall)}곳(${pct(find.earlyCall, find.withCall)}%)은 진료가 끝나기 10분 넘게 전에 접수를 닫고, ${num(find.half)}곳은 30분 넘게 먼저 닫아요.</p><p>그런데 AI 답 ${num(find.answers)}편에서 시각을 적은 답은 ${num(find.clock)}편, 접수 마감 시각까지 적은 답은 ${num(find.reception)}편이에요.</p>
 <ul class="bars">${depts.map((d) => { const b = find.byDept[d.path]; return `<li><span><a href="${G}/c/${d.key}">${d.name}</a> 답 ${b.answers}편 중 시각 ${b.clock}편, 접수 마감까지</span><b>${b.reception}편</b><i><u style="width:${pct(b.clock, b.answers)}%"></u></i><i class="r"><u style="width:${pct(b.reception, b.answers)}%"></u></i></li>`; }).join("")}</ul><p class="note">검은 막대는 시각을 적은 답, 빨간 막대는 접수 마감 시각까지 적은 답의 비율이에요.</p></section>
-<section class="grp"><h2>말한 시각과 접수 막차가 다른 곳 <i>${cases.length}</i></h2><p class="note">10분 이상 차이 나는 곳만, 차이가 큰 순서예요. AI가 접수 마감을 함께 말한 답은 뺐어요. 신고 시간이 바뀌었을 수도 있으니 전화로 확인하세요.</p><ul class="cases rows">${cases
+<section class="grp"><h2>말한 시각과 접수 막차가 다른 곳 <i>${cases.length}</i></h2><p class="note">10분 이상 차이 나는 곳만, 차이가 큰 순서예요. AI가 말한 끝 시각은 병원이 신고한 진료 끝과 같았어요. 틀린 게 아니라 접수 마감이 빠진 답이에요. 신고 시간이 바뀌었을 수도 있으니 전화로 확인하세요.</p><ul class="cases rows">${cases
     .map((c) => `<li class="${c.qq.dept}"><h3><a href="/${c.qq.dept}/${c.qq.region}/${encodeURIComponent(c.slug)}/">${esc(c.n)}</a> <small>${c.qq.place} ${deptOf[c.qq.dept].name}</small></h3>${saidLine({ said: [c] }, c.q)}</li>`).join("")}</ul></section>`,
 }));
 
