@@ -5,6 +5,7 @@ import path from "node:path";
 import { DEPTS } from "./fetch.mjs";
 import { board, lineMap, saidLine, josa, esc, G, questionUrl, entityUrl, wayUrl } from "../src/board.js";
 import { planFor, DAY, hm } from "../src/line.js";
+import { cardOf } from "./cards.mjs";
 
 export const ORIGIN = "https://jeopsu-makcha.pages.dev";
 const depts = Object.entries(DEPTS).map(([key, d]) => ({ key, ...d }));
@@ -97,12 +98,12 @@ for (const q of questions) {
     const p = planFor(c, 1);
     const curl = `${url}${encodeURIComponent(c.slug)}/`;
     write(curl, page({
-      url: curl, cls: q.dept, og: `${q.dept}-${q.region}`, title: `${c.n} 접수 마감과 진료시간 (${q.place} ${d.name})`,
+      url: curl, cls: q.dept, og: cardOf(c)?.id ?? `${q.dept}-${q.region}`, title: `${c.n} 접수 마감과 진료시간 (${q.place} ${d.name})`,
       desc: `${c.n} 월요일 ${p.state === "open" ? `진료 ${hm(p.open)}~${hm(p.close)}${p.call != null ? `, 접수 마감 ${hm(p.call)}` : ""}` : "휴진"}. ${c.addr}. 가는 시간을 넣으면 늦어도 몇 시에 나서야 하는지 알려 드려요.`,
       sign: `<h1>${esc(c.n)}</h1><p>${esc(c.addr)}</p>`,
       body: `<div id="big"><span>월요일 늦어도</span><b${p.call == null ? ' class="q"' : ""}>${p.call != null ? hm(p.call - 20) : "전화"}</b><span>${p.call != null ? "엔 나서야 접수돼요" : "로 접수 마감을 확인하세요"}</span></div>
 <p class="pick">가는 데 <select id="travel" aria-label="가는 데 걸리는 시간">${TRAVEL.map((t) => `<option value="${t}"${t === 20 ? " selected" : ""}>${t}분</option>`).join("")}</select></p>
-<p class="do">${c.tel ? `<a class="first" href="tel:${c.tel}">전화 ${c.tel}</a>` : ""}<button type="button" id="cal" hidden>나설 시각 알림 저장</button><a href="${wayUrl(c)}">길 찾기</a></p>${saidLine(c, q.slug)}
+<p class="do">${c.tel ? `<a class="first" href="tel:${c.tel}">전화 ${c.tel}</a>` : ""}<button type="button" id="cal" hidden>알림 저장</button><a href="${wayUrl(c)}">길 찾기</a><button type="button" id="send">보내기</button></p>${saidLine(c, q.slug)}
 <section class="grp"><h2>일주일 노선도</h2><ul class="week rows">${[1, 2, 3, 4, 5, 6, 0].map((i) => { const x = planFor(c, i); return `<li data-day="${i}"><b>${DAY[i]}</b>${x.state === "open" ? lineMap(x) : `<p>${esc(x.why)}</p>`}</li>`; }).join("")}</ul>${c.hol ? `<p class="note">공휴일 안내: ${esc(c.hol)}</p>` : ""}</section>
 <p class="from">${c.ai.join(", ")}${josa(c.ai.at(-1), "이", "가")} <a href="${questionUrl(q.slug)}">“${esc(q.text)}”</a>에 답하며 이 병원을 말했어요(<a href="${entityUrl(c.slug)}">GenRank.com의 ${esc(c.n)}</a>, ${weekText} 측정). 시간은 병원이 심평원에 신고한 ${hiraText} 자료이고, ${{ 전화: "AI 답의 전화번호가 신고 목록과 같아", 주소: "AI 답의 주소가 신고 목록과 같아", 이름: "이 지역에 같은 이름이 하나뿐이라" }[c.by]} 이었어요.</p><p><a href="${url}">${q.place} ${d.name} 막차 모두 보기</a></p>`,
       tail: `<script type="application/json" id="c">${json({ ...c, said: undefined, ai: undefined })}</script><script type="module" src="/clinic.js"></script>`,

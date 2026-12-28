@@ -18,6 +18,10 @@ with sync_playwright() as p:
             r=pg.goto(base+u); ck(f"{name} {u[:22]} 200·넘침 없음",r.status==200 and pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
             if name!="small" and u!="/all/": pg.screenshot(path=f"{out}/{name}-{['/','/found/','/ent/busan-haeundae/'].index(u)+2 if u in ['/','/found/','/ent/busan-haeundae/'] else 5}.png",full_page=u.count('/')>3)
         ck(name+" 병원 막차 시각",pg.locator("#big b").inner_text()=="21:10")
+        pg.evaluate("()=>{navigator.share=undefined;Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.sent=t}},configurable:true})}")
+        pg.click("#send"); pg.wait_for_function("()=>window.sent")
+        sent=pg.evaluate("()=>window.sent"); ck(name+" 가족에게 보내기","21:30" in sent and "21:10" in sent and "/pediatrics/" in sent)
+        ck(name+" 병원 공유 그림","/og/c-" in pg.get_attribute("meta[property='og:image']","content"))
         with pg.expect_download() as d: pg.click("#cal")
         ck(name+" 달력 저장","T211000" in open(d.value.path()).read())
         if name=="phone":

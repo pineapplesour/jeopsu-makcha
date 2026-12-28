@@ -1,8 +1,8 @@
-"""글꼴을 화면에 쓰는 글자만 남겨 줄이고, 질문마다 공유 그림(1200x630)을 그린다.
+"""글꼴을 화면에 쓰는 글자만 남겨 줄이고, 질문마다, 그리고 접수가 먼저 끝나는 병원마다 공유 그림(1200x630)을 그린다.
 
 사용: python scripts/assets.py 글꼴폴더   (Pretendard-Medium/ExtraBold.otf, BarlowCondensed-SemiBold.ttf)
 """
-import json, pathlib, sys
+import json, pathlib, subprocess, sys
 from fontTools import subset
 from PIL import Image, ImageDraw, ImageFont
 
@@ -23,6 +23,7 @@ NAME = dict(pediatrics="소아과", ent="이비인후과", orthopedics="정형�
 big = ImageFont.truetype(str(src / "Pretendard-ExtraBold.otf"), 112)
 mid = ImageFont.truetype(str(src / "Pretendard-ExtraBold.otf"), 46)
 sm = ImageFont.truetype(str(src / "Pretendard-Medium.otf"), 34)
+num = ImageFont.truetype(str(src / "BarlowCondensed-SemiBold.ttf"), 210)
 (out / "og").mkdir(exist_ok=True)
 
 
@@ -45,17 +46,45 @@ def card(name, lines, sub, color):
     im.quantize(32).save(out / "og" / f"{name}.png", optimize=True)
 
 
+def clinic(c):
+    """문 닫는 시각과 접수 마감을 같은 크기로 나란히 적어, 받은 사람이 링크를 열기 전에 차이를 본다."""
+    im = Image.new("RGB", (1200, 630), "#15181b")
+    d = ImageDraw.Draw(im)
+    size = 76
+    while (name := ImageFont.truetype(str(src / "Pretendard-ExtraBold.otf"), size)).getlength(c["n"]) > 1056:
+        size -= 4
+    d.text((72, 56), c["n"], font=name, fill="#fff")
+    d.text((72, 206), f"{c['day']} 접수", font=mid, fill="#ff8a80")
+    d.text((72, 250), c["call"], font=num, fill="#fff")
+    d.text((700, 206), "문 닫는 시각", font=mid, fill="#aeb4b8")
+    d.text((700, 250), c["close"], font=num, fill="#868c91")
+    d.rectangle((0, 480, 1200, 630), fill="#fff")
+    d.rectangle((72, 520, 700, 536), fill=LINE[c["dept"]])
+    for x in range(712, 1110, 22):
+        d.rectangle((x, 524, x + 12, 532), fill="#aeb4b8")
+    d.ellipse((54, 510, 90, 546), fill="#fff", outline="#15181b", width=8)
+    d.ellipse((680, 506, 724, 550), fill="#d3261b")
+    d.ellipse((1106, 516, 1130, 540), fill="#fff", outline="#868c91", width=5)
+    d.text((54, 566), "접수 막차, 출처: GenRank.com, 심평원 신고 시간", font=sm, fill="#565d63")
+    im.quantize(40).save(out / "og" / f"{c['id']}.png", optimize=True)
+
+
 JOBS = [("home", ["그 병원, 몇 시에", "나서야 접수될까"], LINE["pediatrics"]), ("found", ["AI가 말한 시각에", f"가면 접수 끝 {data['find']['late']}곳"], LINE["pediatrics"])] + [
     (f"{q['dept']}-{q['region']}", [f"{q['place']} {NAME[q['dept']]}", "몇 시에 나설까"], LINE[q["dept"]]) for q in data["questions"]
 ]
 
 
 def draw(job):
+    if isinstance(job, dict):
+        return clinic(job)
     card(job[0], job[1], "출처: GenRank.com, 심평원 신고 시간", job[2])
 
 
 if __name__ == "__main__":
     from multiprocessing import Pool
+    JOBS += json.loads(subprocess.check_output(["node", "scripts/cards.mjs"]))
+    for old in (out / "og").glob("c-*.png"):  # 지난주 병원 그림은 남기지 않는다
+        old.unlink()
     with Pool(4) as pool:
         pool.map(draw, JOBS, chunksize=20)
     print(len(JOBS), "장")
