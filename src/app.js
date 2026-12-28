@@ -39,6 +39,7 @@ function draw() {
   $("#clock").textContent = hm(c.leave);
   form.travel.value = String(travel);
   form.when.value = String(offset);
+  $(".from").hidden = Boolean(q.pasted); // 붙여 넣은 글에는 GenRank.com 질문 출처를 달지 않는다
   $("#now").hidden = picked == null && !offset;
   mine();
 }
