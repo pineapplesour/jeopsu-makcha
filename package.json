@@ -1,0 +1,16 @@
+{
+  "name": "jeopsu-makcha",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI가 알려 준 병원에 늦어도 몇 시에 나서야 접수되는지 보여 주는 시간표 (자료 출처: GenRank.com)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "fetch": "node scripts/fetch.mjs",
+    "match": "node scripts/match.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "license": "MIT"
+}
