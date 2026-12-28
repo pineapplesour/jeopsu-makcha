@@ -1,5 +1,6 @@
 // 브라우저: 지금 시각으로 시간표를 다시 그리고, 고른 조건·단골역을 기억한다.
 import { board, row, esc } from "./board.js";
+import { findClinics } from "./paste.js";
 import { HOLIDAYS, planFor, lastLeave, hm, DAY } from "./line.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -65,6 +66,47 @@ function say(text, retry) {
   if (retry) $("#retry").onclick = retry;
 }
 
+// 붙여 넣은 AI 답: 전국 시간표를 처음 한 번만 받아 글 속 병원을 찾는다
+const paste = $("#paste");
+let table = null;
+let before = null;
+async function readPaste() {
+  const text = $("textarea", paste).value.trim();
+  if (text.length < 4) return say("AI가 병원을 알려 준 글을 먼저 붙여 넣어 주세요.");
+  const btn = $("#read");
+  btn.disabled = true;
+  btn.textContent = "병원 이름을 찾고 있어요";
+  try {
+    if (!table) {
+      const res = await fetch("/data/timetable.json", { signal: AbortSignal.timeout(30000) });
+      if (!res.ok) throw new Error(String(res.status));
+      table = await res.json();
+    }
+    const { found, unsure } = findClinics(text, table, [...form.region.options].map((o) => [o.text, o.parentElement.label]));
+    before ??= q;
+    q = { ...before, clinics: found, rest: [], pasted: true };
+    form.region.disabled = form.dept.disabled = true;
+    $("#undo").hidden = false;
+    say(unsure.length ? `이름만으로는 어느 병원인지 정하지 못했어요: ${esc(unsure.slice(0, 6).join(", "))}${unsure.length > 6 ? ` 외 ${unsure.length - 6}곳` : ""}. 동네나 전화번호가 적힌 부분까지 붙이면 찾을 수 있어요.` : "");
+    draw();
+    out.scrollIntoView({ block: "start" });
+  } catch {
+    say("전국 시간표를 불러오지 못했어요. 인터넷을 확인해 주세요.", readPaste);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "접수 막차 보기";
+  }
+}
+$("#read").onclick = readPaste;
+$("#undo").onclick = () => {
+  if (before) q = before;
+  before = null;
+  form.region.disabled = form.dept.disabled = false;
+  $("#undo").hidden = true;
+  say("");
+  draw();
+};
+
 async function load(dept, region) {
   const slow = setTimeout(() => say("연결이 느려요. 시간표를 계속 불러오고 있어요."), 2500);
   out.setAttribute("aria-busy", "true");
@@ -80,6 +122,9 @@ async function load(dept, region) {
     for (const a of document.querySelectorAll("[data-q]")) { a.href = `https://www.genrank.com/ko-kr/q/${q.slug}`; a.textContent = `“${q.text}”`; }
     draw();
   } catch {
+    form.region.value = q.region;
+    form.dept.value = q.dept;
+    limit();
     say(navigator.onLine === false ? "인터넷이 끊겼어요. 아래는 마지막으로 불러온 시간표예요." : "시간표를 불러오지 못했어요. 아래는 앞서 고른 곳의 시간표예요.", () => load(dept, region));
   } finally {
     clearTimeout(slow);

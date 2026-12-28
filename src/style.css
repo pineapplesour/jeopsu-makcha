@@ -66,3 +66,5 @@ footer{background:var(--ink);color:#c9ced2;font-size:14px;margin-top:44px;paddin
 @media(max-width:420px){.row{grid-template-columns:74px minmax(0,1fr);gap:0 10px}.t b{font-size:34px}#ask{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}details summary h2{text-decoration:underline;text-underline-offset:4px}
+#paste{border-bottom:1px solid var(--rule)}#paste summary{font-weight:800;min-height:52px;text-decoration:underline;text-underline-offset:4px}#paste textarea{width:100%;font:inherit;color:inherit;padding:12px;border:2px solid var(--ink);border-radius:4px;resize:vertical}#paste .do{margin:10px 0}#ask select:disabled{opacity:.35;border-bottom-color:var(--rule)}
+.do button:disabled{opacity:.6}@media(max-width:420px){.do .first{width:100%;justify-content:center}.do a:not(.first),.do button:not(.first){flex:1;justify-content:center;padding:0 8px}}

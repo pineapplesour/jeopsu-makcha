@@ -87,13 +87,14 @@ export function groups(q, ctx) {
 }
 
 export function board(q, ctx) {
+  const mine = Boolean(q.pasted);
   const { list, rest, bare } = groups(q, ctx);
   const n = Object.fromEntries(list.map((g) => [g.id, g.items.length]));
   const total = q.clinics.length;
   const when = `${ctx.holiday ? `${ctx.holiday}(${DAY[ctx.day]})` : `${DAY[ctx.day]}요일`} ${hm(ctx.leave)}에 나서 ${hm(Math.min(1439, ctx.leave + ctx.travel))}에 도착하면`;
   const head = total
     ? `<p class="sum"><span>${when}</span> <strong>${n.go ? `${n.go}곳은 접수돼요` : "접수가 확인되는 곳이 없어요"}</strong>${n.ask ? ` <strong class="soft">${n.ask}곳은 전화 먼저</strong>` : ""}${n.miss ? ` <strong class="bad">${n.miss}곳은 문만 열려 있어요</strong>` : ""}</p>`
-    : `<p class="sum"><strong>이번 주 AI 답의 병원 이름을 신고 목록에서 찾지 못했어요</strong> 다른 동네나 진료과를 골라 주세요.</p>`;
+    : `<p class="sum"><strong>${mine ? "붙여 넣은 글에서 시간을 신고한 병원을 찾지 못했어요" : "이번 주 AI 답의 병원 이름을 신고 목록에서 찾지 못했어요"}</strong> ${mine ? "병원 이름이 들어 있는 부분을 붙여 주세요." : "다른 동네나 진료과를 골라 주세요."}</p>`;
   const sect = (g) =>
     g.items.length ? `<section class="grp ${g.id}"><h2>${g.title} <i>${g.items.length}</i></h2>${g.note ? `<p class="note">${g.note}</p>` : ""}<ul class="rows">${g.items.map((c) => row(c, ctx)).join("")}</ul></section>` : "";
   const more = rest.length

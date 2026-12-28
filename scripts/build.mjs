@@ -51,10 +51,11 @@ const form = (q) => `<form id="ask"><select name="region" aria-label="동네">${
   .map(([s, ps]) => `<optgroup label="${s}">${ps.map((p) => `<option value="${p.region}" data-d="${p.depts.join(" ")}"${p.region === q.region ? " selected" : ""}>${p.place}</option>`).join("")}</optgroup>`)
   .join("")}</select> <select name="dept" aria-label="진료과">${depts.map((d) => `<option value="${d.path}"${d.path === q.dept ? " selected" : ""}>${d.name}</option>`).join("")}</select>에 <span><select name="travel" aria-label="가는 데 걸리는 시간">${TRAVEL.map((t) => `<option value="${t}"${t === 20 ? " selected" : ""}>${t}분</option>`).join("")}</select> 걸려 갈 때</span><br><select name="when" aria-label="나서는 날"><option>월요일</option></select> <span><output id="clock">17:00</output>에 나서면 <button type="button" id="now" hidden>지금으로</button></span><input type="range" name="time" min="420" max="1380" step="5" value="1020" aria-label="나서는 시각"></form>`;
 
+const pasteBox = `<details id="paste"><summary>내가 받은 AI 답 붙여 넣기</summary><textarea aria-label="AI 답" rows="5" placeholder="ChatGPT나 네이버가 병원을 알려 준 글을 그대로 붙여 넣으세요"></textarea><p class="do"><button type="button" class="first" id="read">접수 막차 보기</button><button type="button" id="undo" hidden>동네 시간표로 돌아가기</button></p><p class="note">전국에서 시간을 신고한 병원 이름을 찾아요. 글은 이 기기 밖으로 보내지 않아요.</p></details>`;
 const askedOf = (q) => `<p class="from">병원 이름은 AI 6곳에 <a data-q href="${questionUrl(q.slug)}">“${esc(q.text)}”</a>라고 물은 답에서 가져왔어요. <a href="${G}">GenRank.com</a> ${weekText} 측정. 시간은 병원이 심평원에 신고한 ${hiraText} 자료예요.</p>`;
 const boardBody = (q) => {
   const ctx = { day: 1, holiday: null, leave: 1020, travel: 20, base: `/${q.dept}/${q.region}/`, slug: q.slug };
-  return `<section id="mine" hidden></section>${form(q)}<div id="status" role="status" hidden></div><div id="board" aria-live="polite">${board(q, ctx)}</div>${askedOf(q)}`;
+  return `<section id="mine" hidden></section>${form(q)}${pasteBox}<div id="status" role="status" hidden></div><div id="board" aria-live="polite">${board(q, ctx)}</div>${askedOf(q)}`;
 };
 const script = (q) => `<script type="application/json" id="q">${json(q)}</script><script type="module" src="/app.js"></script>`;
 const pct = (a, b) => Math.round((a / b) * 100);
@@ -103,7 +104,7 @@ for (const q of questions) {
 <p class="pick">가는 데 <select id="travel" aria-label="가는 데 걸리는 시간">${TRAVEL.map((t) => `<option value="${t}"${t === 20 ? " selected" : ""}>${t}분</option>`).join("")}</select></p>
 <p class="do">${c.tel ? `<a class="first" href="tel:${c.tel}">전화 ${c.tel}</a>` : ""}<button type="button" id="cal" hidden>나설 시각 알림 저장</button><a href="${wayUrl(c)}">길 찾기</a></p>${saidLine(c, q.slug)}
 <section class="grp"><h2>일주일 노선도</h2><ul class="week rows">${[1, 2, 3, 4, 5, 6, 0].map((i) => { const x = planFor(c, i); return `<li data-day="${i}"><b>${DAY[i]}</b>${x.state === "open" ? lineMap(x) : `<p>${esc(x.why)}</p>`}</li>`; }).join("")}</ul>${c.hol ? `<p class="note">공휴일 안내: ${esc(c.hol)}</p>` : ""}</section>
-<p class="from">${c.ai.join(", ")}가 <a href="${questionUrl(q.slug)}">“${esc(q.text)}”</a>에 답하며 이 병원을 말했어요(<a href="${entityUrl(c.slug)}">GenRank.com의 ${esc(c.n)}</a>, ${weekText} 측정). 시간은 병원이 심평원에 신고한 ${hiraText} 자료이고, ${{ 전화: "AI 답의 전화번호가 신고 목록과 같아", 주소: "AI 답의 주소가 신고 목록과 같아", 이름: "이 지역에 같은 이름이 하나뿐이라" }[c.by]} 이었어요.</p><p><a href="${url}">${q.place} ${d.name} 막차 모두 보기</a></p>`,
+<p class="from">${c.ai.join(", ")}${josa(c.ai.at(-1), "이", "가")} <a href="${questionUrl(q.slug)}">“${esc(q.text)}”</a>에 답하며 이 병원을 말했어요(<a href="${entityUrl(c.slug)}">GenRank.com의 ${esc(c.n)}</a>, ${weekText} 측정). 시간은 병원이 심평원에 신고한 ${hiraText} 자료이고, ${{ 전화: "AI 답의 전화번호가 신고 목록과 같아", 주소: "AI 답의 주소가 신고 목록과 같아", 이름: "이 지역에 같은 이름이 하나뿐이라" }[c.by]} 이었어요.</p><p><a href="${url}">${q.place} ${d.name} 막차 모두 보기</a></p>`,
       tail: `<script type="application/json" id="c">${json({ ...c, said: undefined, ai: undefined })}</script><script type="module" src="/clinic.js"></script>`,
     }));
   }
@@ -127,7 +128,8 @@ write("/found/", page({
     .map((c) => `<li class="${c.qq.dept}"><h3><a href="/${c.qq.dept}/${c.qq.region}/${encodeURIComponent(c.slug)}/">${esc(c.n)}</a> <small>${c.qq.place} ${deptOf[c.qq.dept].name}</small></h3>${saidLine({ said: [c] }, c.q)}</li>`).join("")}</ul></section>`,
 }));
 
-for (const f of ["style.css", "app.js", "board.js", "line.js", "clinic.js"]) put(f, fs.readFileSync(`src/${f}`));
+for (const f of ["style.css", "app.js", "board.js", "line.js", "clinic.js", "paste.js"]) put(f, fs.readFileSync(`src/${f}`));
+put("data/timetable.json", fs.readFileSync("data/timetable.json"));
 for (const f of fs.readdirSync("public", { recursive: true })) if (fs.statSync(`public/${f}`).isFile()) put(f, fs.readFileSync(`public/${f}`));
 put("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${ORIGIN}${u}</loc><lastmod>${week}</lastmod></url>`).join("")}</urlset>`);

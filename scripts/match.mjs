@@ -173,6 +173,10 @@ function main() {
   };
   fs.mkdirSync("data", { recursive: true });
   fs.writeFileSync("data/week.json", JSON.stringify({ week, hira: "2026-09", find, questions }));
+  // 붙여 넣은 답에서 병원을 찾는 데 쓰는 전국 시간표(시간을 신고한 곳만).
+  // 끝 칸은 시간 신고가 없는 곳까지 합쳐 전국에 같은 이름이 몇 곳인지다. 둘 이상이면 글에 동네나 전화 단서가 있어야 잇는다
+  const table = hira.filter((h) => h.week?.some(Boolean)).map((h) => [h.n, h.sido, h.gu, h.dong || "", String(h.addr).replace(/^\S+\s/, ""), phone(h.tel, h.sido, h.gu), +(+h.x).toFixed(5), +(+h.y).toFixed(5), h.week, h.lunch, h.lunchSat, h.rec, h.recSat, h.sun, h.hol, loose.get(stem(h.n)).length]);
+  fs.writeFileSync("data/timetable.json", JSON.stringify(table));
   const { cases, ...short } = find;
   console.log(short, cases.filter((_, i) => i % Math.ceil(cases.length / 14) === 0));
 }
